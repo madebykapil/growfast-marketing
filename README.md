@@ -1,0 +1,27 @@
+# Growfast Growth Command Center
+
+Marketing planner for Kapil (LinkedIn, Instagram), Twinkle (LinkedIn) and Growfast (LinkedIn, Instagram).
+Live at https://marketing.growfast.agency
+
+## What's inside
+- **Calendar**: week board, five channel lanes, status and owner per post, cadence meters
+- **Strategy**: role, audience, pillars, voice, cadence and lead magnet for each channel, plus the weekly rhythm
+- **Ideas and repurpose**: idea bank; turn one idea into five channel-specific posts
+- **AI studio**: drafts in each channel's voice (via the `mkt-ai` Supabase function)
+- **Leads**: pipeline from Engaged to Won, linked to the post that brought each lead in
+- **Scorecard**: weekly numbers per channel with a followers trend
+
+## How it runs
+A single static `index.html`, deployed on Vercel (project `growfast-marketing`).
+
+- **Login**: the same team PIN login as the other Growfast tools (`pin-auth` function, `growfast-teams` Supabase project).
+- **Access**: anyone with `employees.role = 'admin'`, or `employees.mkt_role` set to `member` or `admin`.
+- **Data**: tables `mkt_posts`, `mkt_ideas`, `mkt_leads`, `mkt_metrics` (`id text`, `doc jsonb`), protected by RLS through `mkt_can()`, with live updates over Supabase Realtime.
+- **AI**: edge function `mkt-ai` calls the Anthropic API. It needs the `ANTHROPIC_API_KEY` secret, and `MKT_AI_MODEL` can optionally override the model.
+
+Give someone access:
+```sql
+update public.employees set mkt_role = 'member' where name = 'Twinkle';
+```
+
+The same file also runs as a Claude artifact. There it uses Claude's built-in storage and AI instead of Supabase.
