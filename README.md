@@ -25,3 +25,6 @@ update public.employees set mkt_role = 'member' where name = 'Twinkle';
 ```
 
 The same file also runs as a Claude artifact. There it uses Claude's built-in storage and AI instead of Supabase.
+
+## Clients
+A lead moved to **Won** becomes a client in Growfast Sales automatically (database trigger `mkt_leads_won`, by company name, else the person's name). The lead then shows "In Sales".
