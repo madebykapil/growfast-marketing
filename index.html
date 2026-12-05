@@ -70,7 +70,7 @@ label{display:grid;gap:5px;font-size:14px;font-weight:600;color:var(--mute)}
     <div><b id="s-plan">0</b><span>posts planned this week</span></div>
     <div><b id="s-post">0</b><span>posted this week</span></div>
     <div><b id="s-lead">0</b><span>open leads</span></div>
-    <div><b id="s-call">0</b><span>calls and proposals</span></div>
+    <div><b id="s-call">0</b><span>handed to sales</span></div>
   </div>
 </div></header>
 <nav class="tabs" aria-label="Sections">
@@ -257,8 +257,8 @@ table.t{width:100%;border-collapse:collapse;font-size:14.5px}
       <li><b>Spot</b>Sales logs ideal-fit people who liked or commented.</li>
       <li><b>Connect</b>Send a note that mentions the post, with no pitch.</li>
       <li><b>Give value</b>Offer a homepage teardown or a buyer-persona snapshot.</li>
-      <li><b>Discovery</b>Twinkle runs the clarity call, Kapil scopes the build.</li>
-      <li><b>Proposal</b>Close, then turn the result into a Growfast case study.</li>
+      <li><b>Qualify</b>Twinkle checks need, budget, timeline and decision maker.</li>
+      <li><b>Send to Sales</b>Serious leads become a Qualified prospect and a deal in Sales. Won deals become case studies.</li>
     </ol>
   </div>
   <div class="two" style="margin-top:32px">
@@ -266,6 +266,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14.5px}
       <h2 style="font-size:26px" id="leadH">Add a lead</h2>
       <div class="row"><label>Name<input id="l-name" required></label><label>Company<input id="l-co"></label></div>
       <div class="row"><label>Role<input id="l-role" placeholder="Founder, D2C skincare"></label><label>Profile link<input id="l-url" type="url" placeholder="https://linkedin.com/in/…"></label></div>
+      <div class="row"><label>Email<input id="l-email" type="email"></label><label>Phone or WhatsApp<input id="l-phone" type="tel"></label></div>
       <div class="row"><label>Came from<select id="l-src"></select></label><label>Owner<select id="l-own"></select></label></div>
       <label>Which post or interaction<input id="l-post" placeholder="Commented on Twinkle's '8 seconds' post"></label>
       <div class="row"><label>Stage<select id="l-stage"></select></label><label>Next step date<input id="l-next" type="date"></label></div>
@@ -334,6 +335,31 @@ table.t{width:100%;border-collapse:collapse;font-size:14.5px}
   <textarea id="ai-out" style="min-height:240px"></textarea>
   <div class="row"><button type="button" class="btn ghost sm" data-copy="ai-out">Copy</button><button type="button" class="btn sm" data-close>Done</button></div>
 </div></div>
+<style>
+.hostonly{display:none!important}.hosted .hostonly{display:revert!important}
+.checks{display:grid;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+.checks label{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:500;font-size:15px;min-height:32px}
+.checks input{width:20px;height:20px;flex:none}
+.score{font-weight:800}.score.lo{color:var(--red)}.score.hi{color:var(--emi)}
+.sbadge{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:999px;background:var(--em);color:#04140d;font-size:12.5px;font-weight:700}
+.sbadge.won{background:#04140d;color:#3fd69a}.sbadge.lost{background:var(--line);color:var(--mute)}
+</style>
+<div class="ov" id="ovHand" role="dialog" aria-modal="true" aria-labelledby="hH"><form class="dlg" id="handForm">
+  <h2 id="hH" style="font-size:24px">Send to Sales</h2>
+  <p class="muted small" style="margin:0" id="hWho"></p>
+  <label>What do they need?<textarea id="h-need" required placeholder="Shopify store rebuild, about 40 products, wants to launch before February"></textarea></label>
+  <div class="checks" role="group" aria-label="How serious is this lead">
+    <div style="display:flex;justify-content:space-between;gap:8px;font-weight:700"><span>How serious are they?</span><span class="score" id="h-score">0 of 4</span></div>
+    <label><input type="checkbox" data-chk="need"> Clear need or problem they want solved</label>
+    <label><input type="checkbox" data-chk="budget"> Budget fits our pricing</label>
+    <label><input type="checkbox" data-chk="timeline"> Wants to start within 3 months</label>
+    <label><input type="checkbox" data-chk="decider"> We're talking to the decision maker</label>
+  </div>
+  <div class="row"><label>Service<select id="h-svc"></select></label><label>Sales owner<select id="h-own" required></select></label></div>
+  <div class="row"><label style="flex-direction:row;display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:500"><input type="checkbox" id="h-deal" checked style="width:20px;height:20px"> Also open a deal in the pipeline</label><label id="h-valL">Estimated value<input id="h-val" type="number" min="0" step="100"></label></div>
+  <p class="err" id="h-err" role="alert" style="color:var(--red);font-weight:600;margin:0;min-height:1.2em"></p>
+  <div class="row"><button type="button" class="btn ghost sm" data-close>Cancel</button><button class="btn sm" id="h-go">Hand over to Sales</button></div>
+</form></div>
 <div class="toast" id="toast" role="status"></div>
 <style>
 .gate{position:fixed;inset:0;z-index:40;background:var(--em);display:none;place-items:center;padding:16px}
@@ -415,7 +441,12 @@ const OWN=['Kapil','Twinkle','Sales'];
 const ST=[['idea','Idea'],['draft','Drafting'],['review','In review'],['scheduled','Scheduled'],['posted','Posted']];
 const STM=Object.fromEntries(ST);
 const FMT=['Text post','Carousel','Reel','Image post','Story set','Case study','Poll','Video'];
-const STAGES=['Engaged','Connected','Conversation','Discovery call','Proposal','Won','Lost'];
+const STAGES=['Engaged','Connected','Conversation','Qualified','Handed to sales','Not a fit'];
+const CLOSED=['Handed to sales','Not a fit'];
+const SVC=['Website design','Shopify store','PrestaShop store','Framer website','UX/UI design','Conversion audit','Digital marketing','Other'];
+const SSTAGE={connect:'To connect',sent:'Request sent',connected:'Connected',talking:'Talking',qualified:'Qualified prospect',nofit:'Not a fit'};
+const DSTAGE={discovery:'Discovery',call:'Call',proposal:'Proposal',negotiation:'Negotiation',won:'Won',lost:'Lost'};
+let SALES={},META=null;
 const TASKS=['Write the post','10 scroll-stopping hooks','Carousel slide-by-slide outline','Reel script (30–45 s)','Replies to comments on this topic','Connection note and DM after engagement'];
 const RHY=[['Mon',{kli:'POV or lesson post',gig:'Project showcase'}],['Tue',{tli:'Buyer psychology insight',kig:'Speed-build reel'}],['Wed',{kli:'Teardown carousel',gli:'Case study'}],['Thu',{tli:'Persona or research breakdown',kig:'Design-tip carousel',gig:'Before / after'}],['Fri',{kli:'Founder story',gli:'Offer or process'}],['Sat',{tli:'Discovery story',kig:'Behind-the-scenes reel',gig:'Quick-tip carousel'}],['Sun',{}]];
 const AGENCY='Growfast is a digital marketing and website design agency. Founder Kapil has 15+ years designing websites, with deep expertise in Framer, Figma UX/UI, Shopify and PrestaShop. Twinkle brings clarity to clients: human psychology applied to products, deep product research, buyer personas, and research-led sales. A salesperson hunts leads on LinkedIn.';
@@ -569,22 +600,51 @@ $('#l-own').innerHTML=opts(OWN,'Sales');$('#l-stage').innerHTML=opts(STAGES);
 $('#lf-stage').innerHTML+=opts(STAGES,'');$('#lf-own').innerHTML+=opts(OWN,'');$('#fOwner').innerHTML+=opts(OWN,'');
 let editLead=null;
 $('#leadForm').addEventListener('submit',async e=>{e.preventDefault();
-  const o={...(editLead||{created:Date.now()}),name:$('#l-name').value.trim(),company:$('#l-co').value.trim(),role:$('#l-role').value.trim(),url:$('#l-url').value.trim(),source:$('#l-src').value,owner:$('#l-own').value,post:$('#l-post').value.trim(),stage:$('#l-stage').value,next:$('#l-next').value,notes:$('#l-notes').value.trim()};
+  const o={...(editLead||{created:Date.now()}),name:$('#l-name').value.trim(),company:$('#l-co').value.trim(),role:$('#l-role').value.trim(),url:$('#l-url').value.trim(),email:$('#l-email').value.trim(),phone:$('#l-phone').value.trim(),source:$('#l-src').value,owner:$('#l-own').value,post:$('#l-post').value.trim(),stage:$('#l-stage').value,next:$('#l-next').value,notes:$('#l-notes').value.trim()};
   await put('leads',o);resetLead();toast('Lead saved')});
 function resetLead(){editLead=null;$('#leadForm').reset();$('#l-own').value='Sales';$('#leadH').textContent='Add a lead';$('#l-cancel').hidden=true}
 $('#l-cancel').addEventListener('click',resetLead);
-function fillLead(l){editLead=l;$('#l-name').value=l.name||'';$('#l-co').value=l.company||'';$('#l-role').value=l.role||'';$('#l-url').value=l.url||'';$('#l-src').value=l.source||'kli';$('#l-own').value=l.owner||'Sales';$('#l-post').value=l.post||'';$('#l-stage').value=l.stage||'Engaged';$('#l-next').value=l.next||'';$('#l-notes').value=l.notes||'';$('#leadH').textContent='Edit lead';$('#l-cancel').hidden=false;$('#leadForm').scrollIntoView({behavior:'smooth'})}
+function fillLead(l){editLead=l;$('#l-name').value=l.name||'';$('#l-co').value=l.company||'';$('#l-role').value=l.role||'';$('#l-url').value=l.url||'';$('#l-email').value=l.email||'';$('#l-phone').value=l.phone||'';$('#l-src').value=l.source||'kli';$('#l-own').value=l.owner||'Sales';$('#l-post').value=l.post||'';$('#l-stage').value=l.stage||'Engaged';$('#l-next').value=l.next||'';$('#l-notes').value=l.notes||'';$('#leadH').textContent='Edit lead';$('#l-cancel').hidden=false;$('#leadForm').scrollIntoView({behavior:'smooth'})}
 function renderLeads(){
-  const max=Math.max(1,...STAGES.map(s=>S.leads.filter(l=>l.stage===s).length));
-  $('#funnel').innerHTML=STAGES.map(s=>{const n=S.leads.filter(l=>l.stage===s).length;return`<div class="fr"><span>${s}</span><div class="track"><i style="width:${n/max*100}%;${s==='Lost'?'background:var(--line)':''}"></i></div><b>${n}</b></div>`}).join('');
+  const rows=STAGES.map(s=>[s,S.leads.filter(l=>l.stage===s).length]);
+  if(sb)rows.splice(5,0,['Won in Sales',Object.values(SALES).filter(x=>x.deal_stage==='won').length]);
+  const max=Math.max(1,...rows.map(r=>r[1]));
+  $('#funnel').innerHTML=rows.map(([s,n])=>`<div class="fr"><span>${s}</span><div class="track"><i style="width:${n/max*100}%;${s==='Not a fit'?'background:var(--line)':s==='Won in Sales'?'background:#04140d':''}"></i></div><b>${n}</b></div>`).join('');
   const fs=$('#lf-stage').value,fo=$('#lf-own').value,q=$('#lf-q').value.toLowerCase(),t=ymd(new Date());
   const a=S.leads.filter(l=>(!fs||l.stage===fs)&&(!fo||l.owner===fo)&&(!q||[l.name,l.company,l.role,l.notes,l.post].join(' ').toLowerCase().includes(q))).sort((x,y)=>(x.next||'9')<(y.next||'9')?-1:1);
   $('#leads').innerHTML=a.length?`<table class="t stack"><thead><tr><th>Lead</th><th>Source</th><th>Stage</th><th>Owner</th><th>Next step</th><th>Actions</th></tr></thead><tbody>${a.map(l=>{const c=CHM[l.source];const link=/^https:\/\//.test(l.url||'')?` <a href="${esc(l.url)}" target="_blank" rel="noopener">Profile</a>`:'';
-    return`<tr><td><b>${esc(l.name)}</b><br><span class="muted">${esc([l.role,l.company].filter(Boolean).join(', '))}</span>${link}</td><td>${c?`<i class="dot" style="background:${c.color}"></i> ${c.who} ${c.net}`:'Other'}${l.post?`<br><span class="muted small">${esc(l.post)}</span>`:''}</td><td><select data-stage="${esc(l.id)}" aria-label="Stage">${opts(STAGES,l.stage)}</select>${l.stage==='Won'&&l.sales_client_id?'<br><a class="small" href="https://sales.growfast.agency" target="_blank" rel="noopener" title="This lead is a client in Growfast Sales">🤝 In Sales ↗</a>':''}</td><td>${esc(l.owner)}</td><td class="${l.next&&l.next<t&&!['Won','Lost'].includes(l.stage)?'late':''}">${l.next?fd(l.next):'—'}${l.notes?`<br><span class="muted small" style="font-weight:400">${esc(l.notes)}</span>`:''}</td><td><div class="acts"><button class="lnk" data-ledit="${esc(l.id)}">Edit</button><button class="lnk ai" data-ldm="${esc(l.id)}">Draft message</button><button class="lnk" data-ldel="${esc(l.id)}">Delete</button></div></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">No leads yet. After each post, sales adds the ideal-fit people who engaged.</div>';
+    return`<tr><td><b>${esc(l.name)}</b><br><span class="muted">${esc([l.role,l.company].filter(Boolean).join(', '))}</span>${link}</td><td>${c?`<i class="dot" style="background:${c.color}"></i> ${c.who} ${c.net}`:'Other'}${l.post?`<br><span class="muted small">${esc(l.post)}</span>`:''}</td><td>${l.salesContactId?salesBadge(l):`<select data-stage="${esc(l.id)}" aria-label="Stage">${opts(STAGES.filter(s=>s!=='Handed to sales'||l.stage===s),l.stage)}</select>`}</td><td>${esc(l.owner)}</td><td class="${l.next&&l.next<t&&!CLOSED.includes(l.stage)?'late':''}">${l.salesContactId?`With Sales since ${fd(l.handedAt)}`:(l.next?fd(l.next):'—')}${l.notes?`<br><span class="muted small" style="font-weight:400">${esc(l.notes)}</span>`:''}</td><td><div class="acts">${l.salesContactId?'':`<button class="btn sm hostonly" data-lhand="${esc(l.id)}">Send to Sales</button>`}<button class="lnk" data-ledit="${esc(l.id)}">Edit</button><button class="lnk ai" data-ldm="${esc(l.id)}">Draft message</button>${l.salesContactId?'':`<button class="lnk" data-ldel="${esc(l.id)}">Delete</button>`}</div></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">No leads yet. After each post, sales adds the ideal-fit people who engaged.</div>';
 }
 ['#lf-stage','#lf-own'].forEach(s=>$(s).addEventListener('change',renderLeads));$('#lf-q').addEventListener('input',renderLeads);
+function salesBadge(l){const s=SALES[l.id];
+  if(!s)return`<span class="sbadge">With Sales</span><br><span class="muted small">${esc(l.salesOwner||'')}</span>`;
+  const label=s.deal_stage?'Deal: '+(DSTAGE[s.deal_stage]||s.deal_stage):(SSTAGE[s.contact_stage]||'With Sales');
+  const cls=s.deal_stage==='won'?'won':(s.deal_stage==='lost'||s.contact_stage==='nofit')?'lost':'';
+  return`<span class="sbadge ${cls}">${esc(label)}</span><br><span class="muted small">${esc(s.owner||l.salesOwner||'')}${s.deal_value>0&&META?' · '+esc(META.currency)+' '+f0(s.deal_value):''}</span>`}
+async function loadSales(){if(!sb)return;const{data,error}=await sb.rpc('mkt_sales_status');if(error)return;SALES={};(data||[]).forEach(r=>SALES[r.lead_id]=r);renderLeads();renderHead()}
+let handLead=null;
+function openHand(l){
+  if(!META)return toast('Sales hand-over is loading, try again in a moment');
+  handLead=l;$('#hWho').textContent=`${l.name}${l.company?' · '+l.company:''}${l.role?' · '+l.role:''}`;
+  $('#h-need').value=l.need||'';$$('[data-chk]').forEach(c=>c.checked=!!(l.checks&&l.checks[c.dataset.chk]));score();
+  $('#h-svc').innerHTML=opts(SVC,l.service||SVC[0]);
+  $('#h-own').innerHTML='<option value="">Choose who takes it</option>'+META.team.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+  $('#h-valL').firstChild.textContent=`Estimated value (${META.currency})`;$('#h-val').value='';$('#h-deal').checked=true;$('#h-val').disabled=false;$('#h-err').textContent='';
+  $('#ovHand').classList.add('on');$('#h-need').focus();
+}
+function score(){const n=$$('[data-chk]').filter(c=>c.checked).length;const s=$('#h-score');s.textContent=`${n} of 4${n<2?' · not ready yet':n===4?' · very serious':''}`;s.className='score '+(n<2?'lo':n>=3?'hi':'');return n}
+document.addEventListener('change',e=>{if(e.target.matches('[data-chk]'))score();if(e.target.id==='h-deal')$('#h-val').disabled=!e.target.checked});
+$('#handForm').addEventListener('submit',async e=>{e.preventDefault();if(!handLead||!sb)return;
+  const b=$('#h-go');if(score()<2&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Fewer than 2 checks. Send anyway?';return}
+  b.disabled=true;b.textContent='Handing over…';$('#h-err').textContent='';
+  const checks={};$$('[data-chk]').forEach(c=>checks[c.dataset.chk]=c.checked);
+  const{data,error}=await sb.rpc('mkt_handoff',{p_lead:handLead.id,p_owner:$('#h-own').value,p_need:$('#h-need').value.trim(),p_service:$('#h-svc').value,p_create_deal:$('#h-deal').checked,p_value:$('#h-val').value?Number($('#h-val').value):0,p_checks:checks});
+  b.disabled=false;b.dataset.sure='';b.textContent='Hand over to Sales';
+  if(error){$('#h-err').textContent=error.message||'Could not hand over. Try again.';return}
+  closeOv();toast(`Handed to ${data.owner} in Sales`);await loadCol('leads');await loadSales();render();
+});
 function leadDm(l){const c=CHM[l.source];$('#aH').textContent='Message for '+l.name;$('#ovAi').classList.add('on');
-  ask(`${AGENCY}\n\nWrite the next LinkedIn message from ${l.owner==='Sales'?'the Growfast salesperson':l.owner} to this lead.\nLead: ${l.name}, ${l.role||''} at ${l.company||'their company'}.\nWhere they came from: ${c?c.who+"'s "+c.net:'other'}; interaction: ${l.post||'not noted'}.\nCurrent stage: ${l.stage}. Notes: ${l.notes||'none'}.\nGoal for this stage: Engaged → a connection note under 280 characters that mentions the post, no pitch. Connected → a friendly value message offering ${c?c.magnet:'a free website audit'}. Conversation → move toward a 20-minute discovery call with Twinkle. Discovery call or Proposal → a clear, warm follow-up with next step.\nKeep it human, short and specific. No invented facts. Output only the message.`,$('#ai-out'))}
+  ask(`${AGENCY}\n\nWrite the next LinkedIn message from ${l.owner==='Sales'?'the Growfast salesperson':l.owner} to this lead.\nLead: ${l.name}, ${l.role||''} at ${l.company||'their company'}.\nWhere they came from: ${c?c.who+"'s "+c.net:'other'}; interaction: ${l.post||'not noted'}.\nCurrent stage: ${l.stage}. Notes: ${l.notes||'none'}.\nGoal for this stage: Engaged → a connection note under 280 characters that mentions the post, no pitch. Connected → a friendly value message offering ${c?c.magnet:'a free website audit'}. Conversation → ask 1–2 questions that uncover their need, timeline and budget, and suggest a 20-minute clarity call with Twinkle. Qualified → introduce the Growfast sales team warmly and propose a call time. Handed to sales → a short note saying our sales lead will reach out, with their name if known.\nKeep it human, short and specific. No invented facts. Output only the message.`,$('#ai-out'))}
 
 /* ---------- scorecard ---------- */
 $('#sc-ch').innerHTML=chOpts('kli');$('#sc-week').value=ymd(monday(addD(new Date(),-7)));
@@ -619,7 +679,7 @@ const ro=new ResizeObserver(drawChart);ro.observe($('#fig'));
 /* ---------- header + render ---------- */
 function renderHead(){const a=ymd(monday(new Date())),b=ymd(addD(monday(new Date()),6));const w=S.posts.filter(p=>p.date>=a&&p.date<=b);
   $('#s-plan').textContent=w.length;$('#s-post').textContent=w.filter(p=>p.status==='posted').length;
-  $('#s-lead').textContent=S.leads.filter(l=>!['Won','Lost'].includes(l.stage)).length;$('#s-call').textContent=S.leads.filter(l=>['Discovery call','Proposal'].includes(l.stage)).length}
+  $('#s-lead').textContent=S.leads.filter(l=>!CLOSED.includes(l.stage)).length;$('#s-call').textContent=S.leads.filter(l=>l.stage==='Handed to sales').length}
 function render(){renderHead();renderWeek();renderIdeas();renderLeads();renderScore()}
 const TABS=['week','strategy','ideas','studio','leads','scorecard'];
 function route(){const h=location.hash.slice(1);const t=TABS.includes(h)?h:'week';$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));$$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+t));if(t==='scorecard')drawChart()}
@@ -636,6 +696,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
   else if(d.idel){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Sure?';return}del('ideas',d.idel)}
   else if(d.q){$('#st-topic').value=d.q+': ';$('#st-topic').focus()}
   else if(d.ledit){const l=S.leads.find(x=>x.id===d.ledit);l&&fillLead(l)}
+  else if(d.lhand){const l=S.leads.find(x=>x.id===d.lhand);l&&openHand(l)}
   else if(d.ldm){const l=S.leads.find(x=>x.id===d.ldm);l&&leadDm(l)}
   else if(d.ldel){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Sure?';return}del('leads',d.ldel)}
   else if(d.mdel){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Sure?';return}del('metrics',d.mdel)}
@@ -677,9 +738,11 @@ async function startHosted(){
   if(!p||p.mkt_role==='none'){$('#gate').classList.add('on');$('#gateMsg').textContent=p?`Hi ${p.name}, you don't have access to the marketing tool yet. Ask Kapil to give you access.`:'Your account is not active. Ask Kapil.';$('#gateWho').hidden=true;$('#gatePin').hidden=true;const b=$('#g-go');b.dataset.mode='out';b.textContent='Sign out';b.hidden=false;return}
   $('#gate').classList.remove('on');
   const sy=$('#sync span');sy.textContent=`Shared live · signed in as ${p.name} `;const so=document.createElement('button');so.className='so';so.type='button';so.textContent='Sign out';so.onclick=async()=>{await sb.auth.signOut();location.reload()};sy.appendChild(so);
-  AI=hostedAI();document.body.classList.remove('noai');
+  AI=hostedAI();document.body.classList.remove('noai');document.body.classList.add('hosted');
   await Promise.all(COLS.map(loadCol));maybeJump();render();
-  const ch=sb.channel('mkt');COLS.forEach(c=>ch.on('postgres_changes',{event:'*',schema:'public',table:'mkt_'+c},async()=>{await loadCol(c);render()}));ch.subscribe();
+  sb.rpc('mkt_handoff_meta').then(({data})=>{META=data});loadSales();
+  setInterval(()=>{if(!document.hidden)loadSales()},120000);
+  const ch=sb.channel('mkt');COLS.forEach(c=>ch.on('postgres_changes',{event:'*',schema:'public',table:'mkt_'+c},async()=>{await loadCol(c);if(c==='leads')loadSales();render()}));ch.subscribe();
 }
 if(HOSTED)(async()=>{
   try{await loadScript(SB_JS)}catch(_){setSync('Could not load. Check your connection and refresh.');return}

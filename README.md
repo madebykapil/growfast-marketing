@@ -26,5 +26,10 @@ update public.employees set mkt_role = 'member' where name = 'Twinkle';
 
 The same file also runs as a Claude artifact. There it uses Claude's built-in storage and AI instead of Supabase.
 
-## Clients
-A lead moved to **Won** becomes a client in Growfast Sales automatically (database trigger `mkt_leads_won`, by company name, else the person's name). The lead then shows "In Sales".
+## Hand-over to Sales
+Marketing leads move from Engaged to Connected, Conversation and Qualified. A serious lead gets handed over with **Send to Sales**:
+- `mkt_handoff()` creates a **Qualified** prospect in `sales_contacts`, and optionally a **Discovery** deal in `sales_deals`. It also logs the marketing context in `sales_activities` and notifies the chosen sales owner.
+- `mkt_sales_status()` returns the live Sales stage, which is shown on the lead. Leads won in Sales count in the funnel.
+- When Sales wins the deal, the existing Sales trigger creates the project on the Projects board.
+
+The older trigger `mkt_leads_won`, which made a lead a Sales client when marketing marked it "Won", is still in the database. It never fires now, because marketing no longer has a Won stage; wins happen in Sales.
