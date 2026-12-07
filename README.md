@@ -33,3 +33,6 @@ Marketing leads move from Engaged to Connected, Conversation and Qualified. A se
 - When Sales wins the deal, the existing Sales trigger creates the project on the Projects board.
 
 The older trigger `mkt_leads_won`, which made a lead a Sales client when marketing marked it "Won", is still in the database. It never fires now, because marketing no longer has a Won stage; wins happen in Sales.
+
+## Dropdowns (`gf-select.js`)
+Every single-choice `<select>` opens GrowFast's own dropdown list instead of the browser's menu; with more than 10 options the field turns into a search box while it's open. The real `<select>` stays the field (it shows the value, keeps `.value` and fires the usual `input`/`change` events), so app code doesn't change. Add `data-native` to a `<select>` (or a parent) to keep the browser's menu, or `data-search` to always show the search box. The same file is copied into every app folder (Projects, Tasks, Admin, Sales, Finances, Marketing): keep the copies identical and bump the `?v=` on its `<script>` tag when it changes.
