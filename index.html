@@ -33,6 +33,7 @@ label{display:grid;gap:5px;font-size:14px;font-weight:600;color:var(--mute)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="/gf-select.js?v=1"></script>
+<script src="/gf-login.js?v=1"></script>
 </head>
 <body>
 
@@ -372,7 +373,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14.5px}
 <div class="gate" id="gate"><form id="gateForm">
   <h2 style="font-size:28px">Growfast marketing</h2>
   <p class="muted" style="margin:0" id="gateMsg">Sign in with your Growfast team PIN.</p>
-  <label id="gateWho">Your name<select id="g-emp" required><option value="">Loading team…</option></select></label>
+  <div id="gateWho"></div>
   <label id="gatePin">PIN<input id="g-pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="\d{4,6}" maxlength="6" required></label>
   <p class="err" id="g-err" role="alert"></p>
   <button class="btn" id="g-go">Sign in</button>
@@ -718,16 +719,13 @@ const gateErr=m=>{$('#g-err').textContent=m||''};
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.appendChild(s)})}
 async function showGate(msg){
   $('#gate').classList.add('on');$('#gateWho').hidden=false;$('#gatePin').hidden=false;$('#g-go').hidden=false;$('#g-go').textContent='Sign in';if(msg)$('#gateMsg').textContent=msg;
-  const{data,error}=await sb.rpc('login_directory');
-  if(error||!Array.isArray(data)){gateErr('Could not load the team list. Refresh to try again.');return}
-  $('#g-emp').innerHTML='<option value="">Choose your name</option>'+data.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}${e.claimed?'':' (first sign-in: pick a PIN)'}</option>`).join('');
+  gfLogin.mount($('#gateWho'));
 }
 $('#gateForm').addEventListener('submit',async e=>{e.preventDefault();
   if($('#g-go').dataset.mode==='out'){await sb.auth.signOut();location.reload();return}
   gateErr('');const b=$('#g-go');b.disabled=true;b.textContent='Signing in…';
-  try{const r=await fetch(SB_URL+'/functions/v1/pin-auth',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({action:'login',employee_id:$('#g-emp').value,pin:$('#g-pin').value})});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.session){gateErr(j.error||'Sign-in failed');return}
+  try{const j=await gfLogin.signIn({url:SB_URL,key:SB_KEY,fn:'pin-auth',pin:$('#g-pin').value.trim()});
+    if(!j.session){gateErr(j.error);return}
     const{error}=await sb.auth.setSession(j.session);if(error){gateErr('Sign-in failed. Try again.');return}
     $('#g-pin').value='';await startHosted();
   }catch(_){gateErr('Network problem. Check your connection and try again.')}
